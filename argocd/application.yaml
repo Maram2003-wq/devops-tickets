@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: devops-tickets
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Maram2003-wq/devops-tickets.git
+    targetRevision: main
+    path: helm/devops-tickets
+    helm:
+      releaseName: devops-tickets
+      valueFiles:
+        - values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: devops-tickets
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
