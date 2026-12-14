@@ -1,0 +1,39 @@
+# PostgreSQL pour le dev (Minikube). En production : base managée ou opérateur (CloudNativePG).
+apiVersion: v1
+kind: Secret
+metadata: { name: postgres-auth, namespace: devops-tickets }
+stringData: { POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: tickets }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: postgres-data, namespace: devops-tickets }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: postgres, namespace: devops-tickets }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: postgres } }
+  template:
+    metadata: { labels: { app: postgres } }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          envFrom: [{ secretRef: { name: postgres-auth } }]
+          env: [{ name: PGDATA, value: /var/lib/postgresql/data/pgdata }]
+          ports: [{ containerPort: 5432 }]
+          readinessProbe: { exec: { command: ["pg_isready", "-U", "app"] }, periodSeconds: 5 }
+          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql/data }]
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: postgres-data } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: postgres, namespace: devops-tickets }
+spec:
+  selector: { app: postgres }
+  ports: [{ port: 5432 }]

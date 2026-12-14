@@ -1,0 +1,60 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [ticket-service, project-service, notification-service]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Installer et vérifier
+        working-directory: services/${{ matrix.service }}
+        run: |
+          pip install -r requirements.txt ruff
+          ruff check main.py --select E,F --ignore E501
+          python -c "import main"
+
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Valider les manifestes Kubernetes
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
+          ./kubeconform -summary -ignore-missing-schemas k8s/ k8s/infra/ k8s/dapr/
+
+  build:
+    needs: [check, manifests]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [ticket-service, project-service, notification-service]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: services/${{ matrix.service }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/devops-tickets-${{ matrix.service }}:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/devops-tickets-${{ matrix.service }}:latest
+  # Déploiement : ArgoCD (GitOps) surveille k8s/ et applique les nouvelles images,
+  # ou ajouter ici un job "kubectl set image" avec un kubeconfig en secret.

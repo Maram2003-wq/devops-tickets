@@ -1,0 +1,15 @@
+# Valeurs pour le chart Helm prometheus-community/prometheus (version légère pour Minikube).
+alertmanager:
+  enabled: false            # pas d'alertes pour l'instant
+prometheus-pushgateway:
+  enabled: false            # inutile : Prometheus vient lire les métriques lui-même
+prometheus-node-exporter:
+  enabled: false            # métriques de la machine : non nécessaires sur Minikube
+kube-state-metrics:
+  enabled: true             # état des objets Kubernetes (pods, déploiements, redémarrages…)
+server:
+  retention: 2d             # garder 2 jours d'historique
+  persistentVolume:
+    enabled: false          # pas de disque : les métriques repartent de zéro si le pod redémarre
+  global:
+    scrape_interval: 15s    # lire les métriques toutes les 15 secondes

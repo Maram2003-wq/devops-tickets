@@ -1,0 +1,31 @@
+# Valeurs pour le chart Helm grafana-community/grafana (environnement de dev).
+adminUser: admin
+adminPassword: admin          # dev uniquement ! En prod : un Secret existant (admin.existingSecret)
+persistence:
+  enabled: false              # les tableaux de bord créés à la main sont perdus si le pod redémarre
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        url: http://prometheus-server.observability.svc.cluster.local
+        access: proxy
+        isDefault: true
+      - name: Zipkin
+        type: zipkin
+        url: http://zipkin.observability.svc.cluster.local:9411
+        access: proxy
+# Provisioning des tableaux de bord : Grafana charge les fichiers JSON au démarrage.
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: default
+        orgId: 1
+        folder: ""
+        type: file
+        disableDeletion: true
+        editable: true
+        options:
+          path: /var/lib/grafana/dashboards/default

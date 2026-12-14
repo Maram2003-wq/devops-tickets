@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: notification-service, namespace: devops-tickets, labels: { app: notification-service } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: notification-service } }
+  template:
+    metadata:
+      labels: { app: notification-service }
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/config: "tracing"
+        dapr.io/app-id: "notification-service"
+        dapr.io/app-port: "8000"
+        dapr.io/enable-metrics: "true"
+        dapr.io/log-level: "info"
+    spec:
+      containers:
+        - name: notification-service
+          image: devops-tickets/notification-service:dev
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          env:
+            - name: SLACK_WEBHOOK_URL
+              valueFrom: { secretKeyRef: { name: slack-webhook, key: url, optional: true } }
+          readinessProbe: { httpGet: { path: /health, port: 8000 }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /health, port: 8000 }, initialDelaySeconds: 10, periodSeconds: 15 }
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { cpu: 500m, memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: notification-service, namespace: devops-tickets }
+spec:
+  selector: { app: notification-service }
+  ports: [{ port: 80, targetPort: 8000 }]

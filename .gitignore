@@ -1,0 +1,13 @@
+# Environnement Python local (propre à chaque machine)
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ruff_cache/
+# Fichiers de l'éditeur et du système
+.vscode/
+.idea/
+*.swp
+.DS_Store
+# Logs générés par « dapr run » en local
+.dapr/

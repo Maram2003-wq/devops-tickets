@@ -1,0 +1,32 @@
+apiVersion: dapr.io/v1alpha1
+kind: Resiliency
+metadata: { name: tickets-resiliency, namespace: devops-tickets }
+spec:
+  policies:
+    timeouts:
+      general: 5s
+    retries:
+      standard:
+        policy: exponential
+        maxInterval: 10s
+        maxRetries: 5
+    circuitBreakers:
+      cb:
+        maxRequests: 1
+        interval: 10s
+        timeout: 30s
+        trip: consecutiveFailures >= 5
+  targets:
+    apps:
+      project-service:
+        timeout: general
+        retry: standard
+        circuitBreaker: cb
+    components:
+      ticket-pubsub:
+        outbound:
+          retry: standard
+      ticket-store:
+        outbound:
+          timeout: general
+          retry: standard

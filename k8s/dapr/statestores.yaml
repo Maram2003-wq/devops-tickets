@@ -1,0 +1,24 @@
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata: { name: ticket-store, namespace: devops-tickets }
+spec:
+  type: state.postgresql
+  version: v1
+  metadata:
+    - name: connectionString
+      secretKeyRef: { name: infra-secrets, key: pg-conn }
+    - { name: tableName, value: tickets_state }
+    - { name: metadataTableName, value: dapr_metadata_tickets }
+scopes: [ticket-service]
+---
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata: { name: project-store, namespace: devops-tickets }
+spec:
+  type: state.postgresql
+  version: v1
+  metadata:
+    - name: connectionString
+      secretKeyRef: { name: infra-secrets, key: pg-conn }
+    - { name: tableName, value: projects_state }
+scopes: [project-service]

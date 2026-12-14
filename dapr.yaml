@@ -1,0 +1,20 @@
+# Lancement local des 3 services avec leurs sidecars : dapr run -f .
+version: 1
+common:
+  resourcesPath: ./components
+apps:
+  - appID: project-service
+    appDirPath: ./services/project-service
+    appPort: 8002
+    daprHTTPPort: 3502
+    command: ["uvicorn", "main:app", "--port", "8002"]
+  - appID: ticket-service
+    appDirPath: ./services/ticket-service
+    appPort: 8001
+    daprHTTPPort: 3501
+    command: ["uvicorn", "main:app", "--port", "8001"]
+  - appID: notification-service
+    appDirPath: ./services/notification-service
+    appPort: 8003
+    daprHTTPPort: 3503
+    command: ["uvicorn", "main:app", "--port", "8003"]

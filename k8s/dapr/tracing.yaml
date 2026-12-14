@@ -1,0 +1,11 @@
+# Configuration Dapr : chaque sidecar qui l'utilise envoie ses traces à Zipkin.
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata: { name: tracing, namespace: devops-tickets }
+spec:
+  tracing:
+    samplingRate: "1"          # 1 = on trace 100 % des requêtes (en prod : 0.1 par ex.)
+    zipkin:
+      endpointAddress: "http://zipkin.observability.svc.cluster.local:9411/api/v2/spans"
+  metric:
+    enabled: true
