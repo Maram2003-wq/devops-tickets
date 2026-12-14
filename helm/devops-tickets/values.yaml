@@ -19,7 +19,7 @@ services:
     expose: true
     ingressPath: /tickets
   notification-service:
-    replicas: 2
+    replicas: 1
     expose: true
     ingressPath: /notifications
     env:
