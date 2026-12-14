@@ -3,7 +3,6 @@ import contextvars
 import os
 import secrets
 import uuid
-import json  # import inutilisé (erreur volontaire)
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from enum import Enum
