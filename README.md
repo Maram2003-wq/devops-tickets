@@ -1,5 +1,7 @@
 # devops-tickets
 
+[![CI](https://github.com/Maram2003-wq/devops-tickets/actions/workflows/ci.yml/badge.svg)](https://github.com/Maram2003-wq/devops-tickets/actions/workflows/ci.yml)
+
 Plateforme de gestion de tickets DevOps en microservices, avec **Kubernetes** et **Dapr**.
 
 - `project-service` : projets et équipes
