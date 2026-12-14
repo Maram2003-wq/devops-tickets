@@ -1,0 +1,94 @@
+{{- /* Composants Dapr : state stores, pub/sub, cron binding, traçage, résilience */ -}}
+{{- range $name, $store := .Values.dapr.stateStores }}
+---
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "dt.labels" $ | nindent 4 }}
+spec:
+  type: state.postgresql
+  version: v1
+  metadata:
+    - name: connectionString
+      secretKeyRef: { name: infra-secrets, key: pg-conn }
+    - { name: tableName, value: {{ $store.table }} }
+    - { name: metadataTableName, value: {{ $store.metadataTable }} }
+scopes: [{{ $store.app }}]
+{{- end }}
+---
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: ticket-pubsub
+  labels:
+    {{- include "dt.labels" . | nindent 4 }}
+spec:
+  type: pubsub.rabbitmq
+  version: v1
+  metadata:
+    - name: connectionString
+      secretKeyRef: { name: infra-secrets, key: rabbit-conn }
+    - { name: durable, value: "true" }
+    - { name: deletedWhenUnused, value: "false" }
+scopes:
+  {{- toYaml .Values.dapr.pubsubScopes | nindent 2 }}
+---
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: sla-check
+  labels:
+    {{- include "dt.labels" . | nindent 4 }}
+spec:
+  type: bindings.cron
+  version: v1
+  metadata:
+    - { name: schedule, value: {{ .Values.dapr.slaSchedule | quote }} }
+scopes: [sla-service]
+{{- if .Values.dapr.tracing.enabled }}
+---
+apiVersion: dapr.io/v1alpha1
+kind: Configuration
+metadata:
+  name: tracing
+  labels:
+    {{- include "dt.labels" . | nindent 4 }}
+spec:
+  tracing:
+    samplingRate: {{ .Values.dapr.tracing.samplingRate | quote }}
+    zipkin:
+      endpointAddress: {{ .Values.dapr.tracing.zipkinEndpoint | quote }}
+  metric:
+    enabled: true
+{{- end }}
+---
+apiVersion: dapr.io/v1alpha1
+kind: Resiliency
+metadata:
+  name: tickets-resiliency
+  labels:
+    {{- include "dt.labels" . | nindent 4 }}
+spec:
+  policies:
+    timeouts:
+      general: 5s
+    retries:
+      standard:
+        policy: exponential
+        maxInterval: 10s
+        maxRetries: 5
+    circuitBreakers:
+      cb:
+        maxRequests: 1
+        interval: 10s
+        timeout: 30s
+        trip: consecutiveFailures >= 5
+  targets:
+    apps:
+      project-service: { timeout: general, retry: standard, circuitBreaker: cb }
+      ticket-service: { timeout: general, retry: standard, circuitBreaker: cb }
+    components:
+      ticket-pubsub:
+        outbound: { retry: standard }

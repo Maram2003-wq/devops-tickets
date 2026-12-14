@@ -1,0 +1,39 @@
+{{- if .Values.rabbitmq.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rabbitmq
+  labels:
+    {{- include "dt.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: rabbitmq } }
+  template:
+    metadata:
+      labels: { app: rabbitmq }
+    spec:
+      enableServiceLinks: false          # pas de variables RABBITMQ_* injectées par Kubernetes
+      securityContext: { fsGroup: 999 }  # le dossier de données appartient au groupe rabbitmq
+      containers:
+        - name: rabbitmq
+          image: rabbitmq:3-management
+          env:
+            - { name: RABBITMQ_DEFAULT_USER, value: {{ .Values.rabbitmq.user | quote }} }
+            - { name: RABBITMQ_DEFAULT_PASS, value: {{ .Values.rabbitmq.password | quote }} }
+          ports: [{ containerPort: 5672 }, { containerPort: 15672 }]
+          readinessProbe: { tcpSocket: { port: 5672 }, periodSeconds: 10 }   # sonde légère (pas de CLI Erlang)
+          volumeMounts: [{ name: data, mountPath: /var/lib/rabbitmq }]
+      volumes: [{ name: data, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.rabbitmq.host }}
+  labels:
+    {{- include "dt.labels" . | nindent 4 }}
+spec:
+  selector: { app: rabbitmq }
+  ports:
+    - { name: amqp, port: 5672 }
+    - { name: management, port: 15672 }
+{{- end }}

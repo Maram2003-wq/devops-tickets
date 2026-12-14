@@ -1,0 +1,57 @@
+{{- /* Un Deployment (et un Service si expose) par microservice listé dans values.services */ -}}
+{{- range $name, $svc := .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    app: {{ $name }}
+    {{- include "dt.labels" $ | nindent 4 }}
+spec:
+  replicas: {{ $svc.replicas }}
+  selector:
+    matchLabels: { app: {{ $name }} }
+  template:
+    metadata:
+      labels:
+        app: {{ $name }}
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/app-id: {{ $name | quote }}
+        dapr.io/app-port: "8000"
+        dapr.io/enable-metrics: "true"
+        dapr.io/log-level: {{ $.Values.dapr.logLevel | quote }}
+        {{- if $.Values.dapr.tracing.enabled }}
+        dapr.io/config: "tracing"
+        {{- end }}
+    spec:
+      containers:
+        - name: {{ $name }}
+          image: "{{ $.Values.image.prefix }}{{ $name }}:{{ $svc.tag | default $.Values.image.tag }}"
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          ports:
+            - containerPort: 8000
+          {{- with $svc.env }}
+          env:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          readinessProbe: { httpGet: { path: /health, port: 8000 }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /health, port: 8000 }, initialDelaySeconds: 10, periodSeconds: 15 }
+          resources:
+            {{- toYaml $.Values.resources | nindent 12 }}
+{{- if $svc.expose }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "dt.labels" $ | nindent 4 }}
+spec:
+  selector: { app: {{ $name }} }
+  ports:
+    - port: 80
+      targetPort: 8000
+{{- end }}
+{{- end }}

@@ -1,0 +1,14 @@
+Plateforme devops-tickets installée dans le namespace « {{ .Release.Namespace }} » (release « {{ .Release.Name }} », révision {{ .Release.Revision }}).
+
+Microservices :
+{{- range $name, $svc := .Values.services }}
+  - {{ $name }} : {{ $svc.replicas }} réplica(s), image {{ $.Values.image.prefix }}{{ $name }}:{{ $svc.tag | default $.Values.image.tag }}
+{{- end }}
+
+Suivre le démarrage :
+  kubectl get pods -n {{ .Release.Namespace }} -w
+{{- if .Values.ingress.enabled }}
+
+Accès (ajouter « $(minikube ip) {{ .Values.ingress.host }} » dans /etc/hosts) :
+  curl http://{{ .Values.ingress.host }}/projects
+{{- end }}

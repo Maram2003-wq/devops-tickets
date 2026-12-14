@@ -38,6 +38,11 @@ jobs:
             -ignore-filename-pattern 'values\.yaml$' \
             -ignore-filename-pattern '\.json$' \
             k8s/
+      - name: Valider le chart Helm (dev et prod)
+        run: |
+          helm lint helm/devops-tickets
+          helm template devops-tickets helm/devops-tickets | ./kubeconform -summary -ignore-missing-schemas
+          helm template devops-tickets helm/devops-tickets -f helm/devops-tickets/values-prod.yaml | ./kubeconform -summary -ignore-missing-schemas
 
   build:
     needs: [check, manifests]

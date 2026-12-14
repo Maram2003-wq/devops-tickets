@@ -1,0 +1,7 @@
+apiVersion: v2
+name: devops-tickets
+description: Plateforme de tickets DevOps (microservices Python + Dapr) avec PostgreSQL et RabbitMQ
+type: application
+version: 0.1.0          # version du chart (la « recette »)
+appVersion: "1.0.0"    # version de l'application déployée
+keywords: [dapr, microservices, tickets, devops]

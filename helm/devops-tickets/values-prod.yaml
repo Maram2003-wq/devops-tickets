@@ -1,0 +1,23 @@
+# Exemple de surcharge pour un cluster de production.
+# helm upgrade --install devops-tickets helm/devops-tickets -n tickets-prod --create-namespace -f helm/devops-tickets/values-prod.yaml
+image:
+  prefix: ghcr.io/maram2003-wq/devops-tickets-   # images publiées par GitHub Actions
+  tag: latest                                    # en vrai : le SHA du commit, pour savoir ce qui tourne
+  pullPolicy: Always
+
+services:
+  project-service: { replicas: 3, expose: true, ingressPath: /projects }
+  ticket-service: { replicas: 3, expose: true, ingressPath: /tickets }
+  sla-service: { tag: latest, replicas: 1, expose: false }
+
+resources:
+  requests: { cpu: 100m, memory: 128Mi }
+  limits: { cpu: "1", memory: 512Mi }
+
+ingress:
+  host: tickets.example.com
+
+dapr:
+  logLevel: warn
+  tracing:
+    samplingRate: "0.1"    # 10 % des requêtes suffisent en production

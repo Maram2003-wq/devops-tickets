@@ -1,0 +1,68 @@
+# Valeurs par défaut : environnement de développement (Minikube).
+# Surcharger avec -f values-prod.yaml ou --set cle=valeur.
+
+image:
+  # Nom complet de l'image = prefix + nom du service + ":" + tag
+  # dev  : devops-tickets/ticket-service:v2        (images chargées avec « minikube image load »)
+  # prod : ghcr.io/<compte>/devops-tickets-ticket-service:<tag>  (publiées par la CI)
+  prefix: devops-tickets/
+  tag: v2
+  pullPolicy: IfNotPresent
+
+services:
+  project-service:
+    replicas: 2
+    expose: true
+    ingressPath: /projects
+  ticket-service:
+    replicas: 2
+    expose: true
+    ingressPath: /tickets
+  notification-service:
+    replicas: 1
+    expose: true
+    ingressPath: /notifications
+    env:
+      - name: SLACK_WEBHOOK_URL
+        valueFrom: { secretKeyRef: { name: slack-webhook, key: url, optional: true } }
+  sla-service:
+    tag: v1
+    replicas: 1          # une seule copie : le cron se déclencherait dans chaque copie
+    expose: false        # personne ne l'appelle depuis l'extérieur
+
+resources:
+  requests: { cpu: 50m, memory: 96Mi }
+  limits: { cpu: 500m, memory: 256Mi }
+
+ingress:
+  enabled: true
+  className: nginx
+  host: tickets.local
+
+dapr:
+  logLevel: info
+  tracing:
+    enabled: true
+    samplingRate: "1"
+    zipkinEndpoint: http://zipkin.observability.svc.cluster.local:9411/api/v2/spans
+  slaSchedule: "@every 1m"
+  # Un state store par service, chacun avec SA table de métadonnées (voir l'incident tickets_state)
+  stateStores:
+    project-store: { app: project-service, table: projects_state, metadataTable: dapr_metadata_projects }
+    ticket-store: { app: ticket-service, table: tickets_state, metadataTable: dapr_metadata_tickets }
+    sla-store: { app: sla-service, table: sla_state, metadataTable: dapr_metadata_sla }
+  pubsubScopes: [ticket-service, notification-service, sla-service]
+
+postgres:
+  enabled: true          # false : utiliser une base externe (renseigner host)
+  host: postgres
+  user: app
+  password: app          # dev uniquement ! En prod : un Secret géré à part (Vault, External Secrets…)
+  database: tickets
+  storage: 1Gi
+
+rabbitmq:
+  enabled: true
+  host: rabbitmq
+  user: app
+  password: app          # dev uniquement !
