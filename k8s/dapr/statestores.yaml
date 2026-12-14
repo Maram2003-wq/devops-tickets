@@ -22,3 +22,16 @@ spec:
       secretKeyRef: { name: infra-secrets, key: pg-conn }
     - { name: tableName, value: projects_state }
 scopes: [project-service]
+---
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata: { name: sla-store, namespace: devops-tickets }
+spec:
+  type: state.postgresql
+  version: v1
+  metadata:
+    - name: connectionString
+      secretKeyRef: { name: infra-secrets, key: pg-conn }
+    - { name: tableName, value: sla_state }
+    - { name: metadataTableName, value: dapr_metadata_sla }
+scopes: [sla-service]

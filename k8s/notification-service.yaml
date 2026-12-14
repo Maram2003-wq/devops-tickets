@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: notification-service
-          image: devops-tickets/notification-service:dev
+          image: devops-tickets/notification-service:v2
           imagePullPolicy: IfNotPresent
           ports: [{ containerPort: 8000 }]
           env:

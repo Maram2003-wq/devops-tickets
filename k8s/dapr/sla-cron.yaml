@@ -1,0 +1,10 @@
+# Cron binding : Dapr appelle POST /sla-check sur sla-service toutes les minutes.
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata: { name: sla-check, namespace: devops-tickets }
+spec:
+  type: bindings.cron
+  version: v1
+  metadata:
+    - { name: schedule, value: "@every 1m" }
+scopes: [sla-service]

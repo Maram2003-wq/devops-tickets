@@ -9,4 +9,4 @@ spec:
       secretKeyRef: { name: infra-secrets, key: rabbit-conn }
     - { name: durable, value: "true" }
     - { name: deletedWhenUnused, value: "false" }
-scopes: [ticket-service, notification-service]
+scopes: [ticket-service, notification-service, sla-service]

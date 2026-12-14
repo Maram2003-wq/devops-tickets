@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: sla-service, namespace: devops-tickets, labels: { app: sla-service } }
+spec:
+  replicas: 1             # UNE seule copie : sinon le cron se déclencherait dans chaque copie
+  selector: { matchLabels: { app: sla-service } }
+  template:
+    metadata:
+      labels: { app: sla-service }
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/config: "tracing"
+        dapr.io/app-id: "sla-service"
+        dapr.io/app-port: "8000"
+        dapr.io/enable-metrics: "true"
+        dapr.io/log-level: "info"
+    spec:
+      containers:
+        - name: sla-service
+          image: devops-tickets/sla-service:v1
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          readinessProbe: { httpGet: { path: /health, port: 8000 }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /health, port: 8000 }, initialDelaySeconds: 10, periodSeconds: 15 }
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { cpu: 500m, memory: 256Mi }

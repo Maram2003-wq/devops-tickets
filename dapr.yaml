@@ -18,3 +18,8 @@ apps:
     appPort: 8003
     daprHTTPPort: 3503
     command: ["uvicorn", "main:app", "--port", "8003"]
+  - appID: sla-service
+    appDirPath: ./services/sla-service
+    appPort: 8004
+    daprHTTPPort: 3504
+    command: ["uvicorn", "main:app", "--port", "8004"]

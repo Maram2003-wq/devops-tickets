@@ -24,6 +24,7 @@ def subscribe():
         {"pubsubname": PUBSUB, "topic": "ticket.created", "route": "/events/created"},
         {"pubsubname": PUBSUB, "topic": "ticket.status_changed", "route": "/events/status"},
         {"pubsubname": PUBSUB, "topic": "ticket.assigned", "route": "/events/assigned"},
+        {"pubsubname": PUBSUB, "topic": "ticket.sla_breached", "route": "/events/sla"},
     ]
 
 
@@ -57,6 +58,13 @@ async def on_status(req: Request):
 async def on_assigned(req: Request):
     t = (await req.json())["data"]
     return await notify(f"👤 Ticket « {t['title']} » ({t['id'][:8]}) assigné à {t['assignee']}")
+
+
+@app.post("/events/sla")
+async def on_sla_breached(req: Request):
+    t = (await req.json())["data"]
+    return await notify(f"🚨 SLA DÉPASSÉ [{t['priority'].upper()}] « {t['title']} » ({t['id'][:8]}), "
+                        f"en retard de {t['late_minutes']} min, assigné à {t.get('assignee') or 'personne'}")
 
 
 @app.get("/notifications")
