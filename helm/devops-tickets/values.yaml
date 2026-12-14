@@ -48,7 +48,7 @@ dapr:
   slaSchedule: "@every 1m"
   # Un state store par service, chacun avec SA table de métadonnées (voir l'incident tickets_state)
   stateStores:
-    project-store: { app: project-service, table: projects_state, metadataTable: dapr_metadata_projects }
+    project-store: { app: project-service, table: projects_state, metadataTable: dapr_metadata }   # nom historique : la table existait déjà
     ticket-store: { app: ticket-service, table: tickets_state, metadataTable: dapr_metadata_tickets }
     sla-store: { app: sla-service, table: sla_state, metadataTable: dapr_metadata_sla }
   pubsubScopes: [ticket-service, notification-service, sla-service]
